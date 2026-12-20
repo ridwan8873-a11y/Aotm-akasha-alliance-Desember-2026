@@ -21,8 +21,10 @@ import { AboutPage } from './pages/AboutPage';
 import { AdminPage } from './pages/AdminPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
-function parseRoute(pathname: string): AppRoute {
-  const clean = pathname.replace(/\/+$/, '') || '/';
+function parseRoute(pathname: string, hash = ''): AppRoute {
+  const hashPath = hash.startsWith('#/') ? hash.slice(1) : '';
+  const target = hashPath || pathname;
+  const clean = target.replace(/\/+$/, '') || '/';
   if (clean === '/') return { page: 'home' };
   if (clean === '/submit') return { page: 'submit' };
   if (clean === '/winners') return { page: 'winners' };
@@ -33,14 +35,16 @@ function parseRoute(pathname: string): AppRoute {
 }
 
 function AppShell() {
-  const [route, setRoute] = useState<AppRoute>(() => parseRoute(window.location.pathname));
+  const [route, setRoute] = useState<AppRoute>(() =>
+    parseRoute(window.location.pathname, window.location.hash),
+  );
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [competition, setCompetition] = useState<Competition | null>(null);
   const [loadingComp, setLoadingComp] = useState(true);
 
   const navigate = useCallback((path: string) => {
-    if (window.location.pathname !== path) {
+    if (window.location.pathname !== path || window.location.hash) {
       window.history.pushState({}, '', path);
     }
     setRoute(parseRoute(path));
@@ -48,9 +52,13 @@ function AppShell() {
   }, []);
 
   useEffect(() => {
-    const onPop = () => setRoute(parseRoute(window.location.pathname));
+    const onPop = () => setRoute(parseRoute(window.location.pathname, window.location.hash));
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    window.addEventListener('hashchange', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('hashchange', onPop);
+    };
   }, []);
 
   useEffect(() => {

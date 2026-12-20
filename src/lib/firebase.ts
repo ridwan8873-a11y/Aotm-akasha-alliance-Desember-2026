@@ -17,6 +17,7 @@ import { PRIMARY_ADMIN_EMAIL } from '../types/aotm';
 
 const app = initializeApp(firebaseConfig);
 
+export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 

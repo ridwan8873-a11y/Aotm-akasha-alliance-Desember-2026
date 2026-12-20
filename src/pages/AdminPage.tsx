@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
+  AlertTriangle,
   Award,
   BarChart3,
   Calculator,
   CalendarCog,
+  Copy,
+  ExternalLink,
   FileSpreadsheet,
   LayoutDashboard,
   Lock,
@@ -17,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  FIREBASE_PROJECT_ID,
   checkUserIsAdmin,
   signInAdminWithGoogle,
   signOutAdmin,
@@ -83,6 +87,7 @@ export function AdminPage({
   const [isAdmin, setIsAdmin] = useState(false);
   const [isPrimaryAdmin, setIsPrimaryAdmin] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
+  const [loginError, setLoginError] = useState<{ code: string; message: string } | null>(null);
 
   const [section, setSection] = useState<AdminSection>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -162,10 +167,23 @@ export function AdminPage({
 
   const handleLogin = async () => {
     setSigningIn(true);
+    setLoginError(null);
     try {
       await signInAdminWithGoogle();
     } catch (err) {
-      showToast('Sign-in failed', 'error', err instanceof Error ? err.message : 'Popup closed or blocked.');
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code ?? '')
+          : '';
+      const message = err instanceof Error ? err.message : 'Popup closed or blocked.';
+      setLoginError({ code, message });
+      showToast(
+        code === 'auth/unauthorized-domain' ? 'Domain not authorized in Firebase' : 'Sign-in failed',
+        'error',
+        code === 'auth/unauthorized-domain'
+          ? `Add "${window.location.hostname}" to Firebase Auth Authorized Domains.`
+          : message,
+      );
     } finally {
       setSigningIn(false);
     }
@@ -270,6 +288,61 @@ export function AdminPage({
             <Lock className="h-4 w-4" />
             {signingIn ? 'Opening Sign In...' : 'Sign In with Google'}
           </button>
+
+          {loginError ? (
+            <div className="mt-5 rounded-xl border border-amber-400/35 bg-amber-500/10 p-4 text-left text-xs leading-relaxed text-amber-100">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  {loginError.code === 'auth/unauthorized-domain' ? (
+                    <>
+                      <p className="font-semibold text-amber-200">
+                        Domain Not Yet Authorized in Firebase
+                      </p>
+                      <p className="text-slate-300">
+                        Firebase blocks Google Sign-In on external hosts until you allowlist this
+                        domain in Firebase Console:
+                      </p>
+                      <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#040B1A] px-3 py-2">
+                        <code className="truncate font-mono-tabular text-[11px] text-[#DFC072]">
+                          {window.location.hostname}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void navigator.clipboard.writeText(window.location.hostname);
+                            showToast('Domain copied', 'info', window.location.hostname);
+                          }}
+                          className="inline-flex shrink-0 items-center gap-1 rounded bg-white/10 px-2 py-1 text-[10px] font-semibold text-white hover:bg-white/20"
+                        >
+                          <Copy className="h-3 w-3" />
+                          Copy
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-slate-300">
+                        Open <strong>Authentication → Settings → Authorized domains → Add domain</strong>,
+                        paste the domain above, then try signing in again.
+                      </p>
+                      <a
+                        href={`https://console.firebase.google.com/project/${FIREBASE_PROJECT_ID}/authentication/settings`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 font-semibold text-[#DFC072] underline-offset-4 hover:underline"
+                      >
+                        Open Firebase Auth Settings
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-semibold text-amber-200">Sign-In Notice</p>
+                      <p className="break-words text-slate-300">{loginError.message}</p>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : null}
 
           <button
             type="button"
