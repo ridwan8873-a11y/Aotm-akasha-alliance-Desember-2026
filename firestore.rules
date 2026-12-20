@@ -1,0 +1,424 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitive helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isPrimaryAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'ridwan8873@gmail.com';
+    }
+
+    function isAdmin() {
+      return isPrimaryAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isFiniteNumberInRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isValidCompetition(data) {
+      return data.keys().hasAll([
+          'name', 'periodKey', 'status', 'isCurrent', 'openAt', 'deadlineAt',
+          'announcementAt', 'currency', 'description', 'rules',
+          'weightOperatingProfit', 'weightRevenue', 'weightCostEfficiency',
+          'weightCodeshareProfit', 'weightFinancialPerformance',
+          'winnersPublished', 'showScoreOnAnnouncement', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'periodKey', 'status', 'isCurrent', 'openAt', 'deadlineAt',
+          'announcementAt', 'currency', 'description', 'rules',
+          'weightOperatingProfit', 'weightRevenue', 'weightCostEfficiency',
+          'weightCodeshareProfit', 'weightFinancialPerformance',
+          'winnersPublished', 'showScoreOnAnnouncement', 'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.periodKey is string && data.periodKey.size() == 7 && data.periodKey.matches('^[0-9]{4}-[0-9]{2}$') &&
+        data.status in ['OPEN', 'CLOSED'] &&
+        data.isCurrent is bool &&
+        data.openAt is timestamp &&
+        data.deadlineAt is timestamp &&
+        data.announcementAt is timestamp &&
+        data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 20 &&
+        data.description is string && data.description.size() <= 1000 &&
+        data.rules is string && data.rules.size() <= 5000 &&
+        isFiniteNumberInRange(data.weightOperatingProfit, 0, 100) &&
+        isFiniteNumberInRange(data.weightRevenue, 0, 100) &&
+        isFiniteNumberInRange(data.weightCostEfficiency, 0, 100) &&
+        isFiniteNumberInRange(data.weightCodeshareProfit, 0, 100) &&
+        isFiniteNumberInRange(data.weightFinancialPerformance, 0, 100) &&
+        (data.weightOperatingProfit + data.weightRevenue + data.weightCostEfficiency + data.weightCodeshareProfit + data.weightFinancialPerformance) == 100 &&
+        data.winnersPublished is bool &&
+        data.showScoreOnAnnouncement is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'submissionCode', 'competitionId', 'competitionName', 'airlineName',
+          'airlineNameNormalized', 'lockId', 'alliance', 'currency',
+          'codeshareProfit', 'operatingProfit', 'revenue', 'operatingCost',
+          'hasProfitScreenshot', 'hasAirlineScreenshot', 'profitEvidenceId',
+          'airlineEvidenceId', 'confirmedAccurate', 'status', 'adminNote',
+          'manualAdjustment', 'manualAdjustmentReason', 'anomalyFlag',
+          'anomalyReason', 'finalScore', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'submissionCode', 'competitionId', 'competitionName', 'airlineName',
+          'airlineNameNormalized', 'lockId', 'alliance', 'currency',
+          'codeshareProfit', 'operatingProfit', 'revenue', 'operatingCost',
+          'hasProfitScreenshot', 'hasAirlineScreenshot', 'profitEvidenceId',
+          'airlineEvidenceId', 'confirmedAccurate', 'status', 'adminNote',
+          'manualAdjustment', 'manualAdjustmentReason', 'anomalyFlag',
+          'anomalyReason', 'finalScore', 'createdAt', 'updatedAt'
+        ]) &&
+        data.submissionCode is string && data.submissionCode.size() <= 24 && data.submissionCode.matches('^AOTM-[0-9]{6}-[A-Z0-9]{6}$') &&
+        isValidId(data.competitionId) &&
+        data.competitionName is string && data.competitionName.size() >= 1 && data.competitionName.size() <= 120 &&
+        data.airlineName is string && data.airlineName.size() >= 2 && data.airlineName.size() <= 100 &&
+        data.airlineNameNormalized is string && data.airlineNameNormalized.size() >= 2 && data.airlineNameNormalized.size() <= 100 &&
+        isValidId(data.lockId) &&
+        data.alliance in ['Akasha alliance', 'Ulr alliance', 'Lanus'] &&
+        data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 20 &&
+        isFiniteNumberInRange(data.codeshareProfit, -1000000000000000, 1000000000000000) &&
+        isFiniteNumberInRange(data.operatingProfit, -1000000000000000, 1000000000000000) &&
+        isFiniteNumberInRange(data.revenue, 1, 1000000000000000) &&
+        isFiniteNumberInRange(data.operatingCost, 1, 1000000000000000) &&
+        data.hasProfitScreenshot is bool &&
+        data.hasAirlineScreenshot is bool &&
+        isValidId(data.profitEvidenceId) &&
+        isValidId(data.airlineEvidenceId) &&
+        data.confirmedAccurate == true &&
+        data.status in ['PENDING', 'VERIFIED', 'REJECTED'] &&
+        data.adminNote is string && data.adminNote.size() <= 1000 &&
+        isFiniteNumberInRange(data.manualAdjustment, -100, 100) &&
+        data.manualAdjustmentReason is string && data.manualAdjustmentReason.size() <= 500 &&
+        data.anomalyFlag is bool &&
+        data.anomalyReason is string && data.anomalyReason.size() <= 500 &&
+        isFiniteNumberInRange(data.finalScore, 0, 100) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubmissionLock(data) {
+      return data.keys().hasAll(['competitionId', 'submissionId', 'airlineHash', 'createdAt']) &&
+        data.keys().hasOnly(['competitionId', 'submissionId', 'airlineHash', 'createdAt']) &&
+        isValidId(data.competitionId) &&
+        isValidId(data.submissionId) &&
+        data.airlineHash is string && data.airlineHash.size() >= 16 && data.airlineHash.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSubmissionEvidence(data) {
+      return data.keys().hasAll([
+          'submissionId', 'competitionId', 'kind', 'fileName', 'mimeType',
+          'originalSizeBytes', 'storedSizeBytes', 'imageDataUrl', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'submissionId', 'competitionId', 'kind', 'fileName', 'mimeType',
+          'originalSizeBytes', 'storedSizeBytes', 'imageDataUrl', 'createdAt'
+        ]) &&
+        isValidId(data.submissionId) &&
+        isValidId(data.competitionId) &&
+        data.kind in ['profit', 'airline'] &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+        data.mimeType in ['image/jpeg', 'image/png', 'image/webp'] &&
+        isFiniteNumberInRange(data.originalSizeBytes, 1, 10485760) &&
+        isFiniteNumberInRange(data.storedSizeBytes, 1, 900000) &&
+        data.imageDataUrl is string && data.imageDataUrl.size() >= 50 && data.imageDataUrl.size() <= 900000 &&
+        data.imageDataUrl[0:11] == 'data:image/' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidWinnerAnnouncement(data) {
+      return data.keys().hasAll([
+          'competitionId', 'competitionName', 'periodKey', 'published', 'showScore',
+          'announcedAt',
+          'firstPlaceName', 'firstPlaceAlliance', 'firstPlaceScore', 'firstPlaceImage',
+          'secondPlaceName', 'secondPlaceAlliance', 'secondPlaceScore', 'secondPlaceImage',
+          'thirdPlaceName', 'thirdPlaceAlliance', 'thirdPlaceScore', 'thirdPlaceImage',
+          'citation', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'competitionId', 'competitionName', 'periodKey', 'published', 'showScore',
+          'announcedAt',
+          'firstPlaceName', 'firstPlaceAlliance', 'firstPlaceScore', 'firstPlaceImage',
+          'secondPlaceName', 'secondPlaceAlliance', 'secondPlaceScore', 'secondPlaceImage',
+          'thirdPlaceName', 'thirdPlaceAlliance', 'thirdPlaceScore', 'thirdPlaceImage',
+          'citation', 'updatedAt'
+        ]) &&
+        isValidId(data.competitionId) &&
+        data.competitionName is string && data.competitionName.size() >= 1 && data.competitionName.size() <= 120 &&
+        data.periodKey is string && data.periodKey.size() == 7 && data.periodKey.matches('^[0-9]{4}-[0-9]{2}$') &&
+        data.published is bool &&
+        data.showScore is bool &&
+        data.announcedAt is timestamp &&
+        data.firstPlaceName is string && data.firstPlaceName.size() >= 1 && data.firstPlaceName.size() <= 100 &&
+        data.firstPlaceAlliance is string && data.firstPlaceAlliance.size() <= 60 &&
+        isFiniteNumberInRange(data.firstPlaceScore, 0, 100) &&
+        data.firstPlaceImage is string && data.firstPlaceImage.size() <= 400000 &&
+        data.secondPlaceName is string && data.secondPlaceName.size() <= 100 &&
+        data.secondPlaceAlliance is string && data.secondPlaceAlliance.size() <= 60 &&
+        isFiniteNumberInRange(data.secondPlaceScore, 0, 100) &&
+        data.secondPlaceImage is string && data.secondPlaceImage.size() <= 400000 &&
+        data.thirdPlaceName is string && data.thirdPlaceName.size() <= 100 &&
+        data.thirdPlaceAlliance is string && data.thirdPlaceAlliance.size() <= 60 &&
+        isFiniteNumberInRange(data.thirdPlaceScore, 0, 100) &&
+        data.thirdPlaceImage is string && data.thirdPlaceImage.size() <= 400000 &&
+        data.citation is string && data.citation.size() <= 1000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHallOfFameEntry(data) {
+      return data.keys().hasAll([
+          'competitionId', 'competitionName', 'periodKey', 'year', 'published', 'showScore',
+          'firstPlaceName', 'firstPlaceAlliance', 'firstPlaceScore', 'firstPlaceImage',
+          'secondPlaceName', 'secondPlaceAlliance', 'secondPlaceScore', 'secondPlaceImage',
+          'thirdPlaceName', 'thirdPlaceAlliance', 'thirdPlaceScore', 'thirdPlaceImage',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'competitionId', 'competitionName', 'periodKey', 'year', 'published', 'showScore',
+          'firstPlaceName', 'firstPlaceAlliance', 'firstPlaceScore', 'firstPlaceImage',
+          'secondPlaceName', 'secondPlaceAlliance', 'secondPlaceScore', 'secondPlaceImage',
+          'thirdPlaceName', 'thirdPlaceAlliance', 'thirdPlaceScore', 'thirdPlaceImage',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.competitionId is string && data.competitionId.size() <= 128 &&
+        data.competitionName is string && data.competitionName.size() >= 1 && data.competitionName.size() <= 120 &&
+        data.periodKey is string && data.periodKey.size() == 7 && data.periodKey.matches('^[0-9]{4}-[0-9]{2}$') &&
+        isFiniteNumberInRange(data.year, 2020, 2100) &&
+        data.published is bool &&
+        data.showScore is bool &&
+        data.firstPlaceName is string && data.firstPlaceName.size() >= 1 && data.firstPlaceName.size() <= 100 &&
+        data.firstPlaceAlliance is string && data.firstPlaceAlliance.size() <= 60 &&
+        isFiniteNumberInRange(data.firstPlaceScore, 0, 100) &&
+        data.firstPlaceImage is string && data.firstPlaceImage.size() <= 400000 &&
+        data.secondPlaceName is string && data.secondPlaceName.size() <= 100 &&
+        data.secondPlaceAlliance is string && data.secondPlaceAlliance.size() <= 60 &&
+        isFiniteNumberInRange(data.secondPlaceScore, 0, 100) &&
+        data.secondPlaceImage is string && data.secondPlaceImage.size() <= 400000 &&
+        data.thirdPlaceName is string && data.thirdPlaceName.size() <= 100 &&
+        data.thirdPlaceAlliance is string && data.thirdPlaceAlliance.size() <= 60 &&
+        isFiniteNumberInRange(data.thirdPlaceScore, 0, 100) &&
+        data.thirdPlaceImage is string && data.thirdPlaceImage.size() <= 400000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'addedBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.role == 'ADMIN' &&
+        data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 200 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorEmail', 'action', 'targetType', 'targetId', 'summary', 'createdAt']) &&
+        data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'targetType', 'targetId', 'summary', 'createdAt']) &&
+        data.actorUid == request.auth.uid &&
+        data.actorEmail is string && data.actorEmail.size() >= 1 && data.actorEmail.size() <= 200 &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+        data.targetType is string && data.targetType.size() >= 1 && data.targetType.size() <= 50 &&
+        data.targetId is string && data.targetId.size() <= 128 &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500 &&
+        data.createdAt == request.time;
+    }
+
+    function competitionIsOpenForSubmission(competitionId) {
+      let compPath = /databases/$(database)/documents/competitions/$(competitionId);
+      return exists(compPath) &&
+        get(compPath).data.status == 'OPEN' &&
+        request.time <= get(compPath).data.deadlineAt;
+    }
+
+    // 1. Public Competition Periods (non-private metadata only)
+    match /competitions/{competitionId} {
+      allow get: if isValidId(competitionId) && (existing().isCurrent == true || existing().winnersPublished == true || isAdmin());
+      allow list: if resource.data.isCurrent == true || resource.data.winnersPublished == true || isAdmin();
+      allow create: if isValidId(competitionId) && isValidCompetition(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isValidId(competitionId) && isValidCompetition(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'periodKey', 'status', 'isCurrent', 'openAt', 'deadlineAt',
+          'announcementAt', 'currency', 'description', 'rules',
+          'weightOperatingProfit', 'weightRevenue', 'weightCostEfficiency',
+          'weightCodeshareProfit', 'weightFinancialPerformance',
+          'winnersPublished', 'showScoreOnAnnouncement', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isValidId(competitionId) && isAdmin();
+    }
+
+    // 2. Private Airline Submissions (strictly zero public read/list/update/delete)
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(submissionId) &&
+        isValidSubmission(incoming()) &&
+        incoming().status == 'PENDING' &&
+        incoming().adminNote == '' &&
+        incoming().manualAdjustment == 0 &&
+        incoming().manualAdjustmentReason == '' &&
+        incoming().finalScore == 0 &&
+        incoming().hasProfitScreenshot == true &&
+        incoming().hasAirlineScreenshot == true &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        competitionIsOpenForSubmission(incoming().competitionId) &&
+        existsAfter(/databases/$(database)/documents/submission_locks/$(incoming().lockId)) &&
+        existsAfter(/databases/$(database)/documents/submission_evidence/$(incoming().profitEvidenceId)) &&
+        existsAfter(/databases/$(database)/documents/submission_evidence/$(incoming().airlineEvidenceId));
+      allow update: if isValidId(submissionId) &&
+        isValidSubmission(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().submissionCode == existing().submissionCode &&
+        incoming().competitionId == existing().competitionId &&
+        incoming().lockId == existing().lockId &&
+        incoming().profitEvidenceId == existing().profitEvidenceId &&
+        incoming().airlineEvidenceId == existing().airlineEvidenceId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'airlineName', 'airlineNameNormalized', 'alliance', 'currency',
+          'codeshareProfit', 'operatingProfit', 'revenue', 'operatingCost',
+          'status', 'adminNote', 'manualAdjustment', 'manualAdjustmentReason',
+          'anomalyFlag', 'anomalyReason', 'finalScore', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isValidId(submissionId) && isAdmin();
+    }
+
+    // 3. Private Uniqueness Locks (prevents duplicate airline per competition without leaking names)
+    match /submission_locks/{lockId} {
+      allow get: if isValidId(lockId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(lockId) &&
+        isValidSubmissionLock(incoming()) &&
+        incoming().createdAt == request.time &&
+        competitionIsOpenForSubmission(incoming().competitionId) &&
+        existsAfter(/databases/$(database)/documents/submissions/$(incoming().submissionId));
+      allow update: if false;
+      allow delete: if isValidId(lockId) && isAdmin();
+    }
+
+    // 4. Private Submission Evidence Screenshots (admin-only access)
+    match /submission_evidence/{evidenceId} {
+      allow get: if isValidId(evidenceId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(evidenceId) &&
+        isValidSubmissionEvidence(incoming()) &&
+        incoming().createdAt == request.time &&
+        competitionIsOpenForSubmission(incoming().competitionId) &&
+        existsAfter(/databases/$(database)/documents/submissions/$(incoming().submissionId));
+      allow update: if false;
+      allow delete: if isValidId(evidenceId) && isAdmin();
+    }
+
+    // 5. Public Winner Announcements (sanitized top-3 only; zero financial data)
+    match /winners/{competitionId} {
+      allow get: if isValidId(competitionId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(competitionId) &&
+        isValidWinnerAnnouncement(incoming()) &&
+        incoming().competitionId == competitionId &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isValidId(competitionId) &&
+        isValidWinnerAnnouncement(incoming()) &&
+        incoming().competitionId == existing().competitionId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'competitionName', 'periodKey', 'published', 'showScore', 'announcedAt',
+          'firstPlaceName', 'firstPlaceAlliance', 'firstPlaceScore', 'firstPlaceImage',
+          'secondPlaceName', 'secondPlaceAlliance', 'secondPlaceScore', 'secondPlaceImage',
+          'thirdPlaceName', 'thirdPlaceAlliance', 'thirdPlaceScore', 'thirdPlaceImage',
+          'citation', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isValidId(competitionId) && isAdmin();
+    }
+
+    // 6. Public Hall of Fame Gallery (published monthly editions only)
+    match /hall_of_fame/{entryId} {
+      allow get: if isValidId(entryId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(entryId) &&
+        isValidHallOfFameEntry(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isValidId(entryId) &&
+        isValidHallOfFameEntry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'competitionId', 'competitionName', 'periodKey', 'year', 'published', 'showScore',
+          'firstPlaceName', 'firstPlaceAlliance', 'firstPlaceScore', 'firstPlaceImage',
+          'secondPlaceName', 'secondPlaceAlliance', 'secondPlaceScore', 'secondPlaceImage',
+          'thirdPlaceName', 'thirdPlaceAlliance', 'thirdPlaceScore', 'thirdPlaceImage',
+          'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    // 7. Admin Members Allowlist
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isSignedIn() && request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) &&
+        isValidAdminMember(incoming()) &&
+        incoming().uid == uid &&
+        incoming().createdAt == request.time &&
+        isPrimaryAdmin();
+      allow update: if false;
+      allow delete: if isValidId(uid) && isPrimaryAdmin();
+    }
+
+    // 8. Immutable Admin Audit Logs
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) &&
+        isAdmin() &&
+        isValidAuditLog(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

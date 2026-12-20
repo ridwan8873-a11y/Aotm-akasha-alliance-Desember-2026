@@ -1,0 +1,6 @@
+{
+  "name": "AOTM – Airline of the Month",
+  "description": "Official monthly aviation awards competition platform for Nusantara Alliance featuring private performance submissions, verified scoring, financial analytics, winner announcements, and the Hall of Fame.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

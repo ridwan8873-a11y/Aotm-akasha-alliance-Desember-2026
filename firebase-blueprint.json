@@ -1,0 +1,312 @@
+{
+  "entities": {
+    "Competition": {
+      "title": "Competition",
+      "description": "Public competition period configuration and scoring weights.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "periodKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "maxLength": 7 },
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED"] },
+        "isCurrent": { "type": "boolean" },
+        "openAt": { "type": "string", "format": "date-time" },
+        "deadlineAt": { "type": "string", "format": "date-time" },
+        "announcementAt": { "type": "string", "format": "date-time" },
+        "currency": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "rules": { "type": "string", "maxLength": 5000 },
+        "weightOperatingProfit": { "type": "number" },
+        "weightRevenue": { "type": "number" },
+        "weightCostEfficiency": { "type": "number" },
+        "weightCodeshareProfit": { "type": "number" },
+        "weightFinancialPerformance": { "type": "number" },
+        "winnersPublished": { "type": "boolean" },
+        "showScoreOnAnnouncement": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "periodKey",
+        "status",
+        "isCurrent",
+        "openAt",
+        "deadlineAt",
+        "announcementAt",
+        "currency",
+        "description",
+        "rules",
+        "weightOperatingProfit",
+        "weightRevenue",
+        "weightCostEfficiency",
+        "weightCodeshareProfit",
+        "weightFinancialPerformance",
+        "winnersPublished",
+        "showScoreOnAnnouncement",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Private airline performance submission readable only by verified administrators.",
+      "type": "object",
+      "properties": {
+        "submissionCode": { "type": "string", "pattern": "^AOTM-[0-9]{6}-[A-Z0-9]{6}$", "maxLength": 24 },
+        "competitionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "competitionName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "airlineName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "airlineNameNormalized": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "lockId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "alliance": { "type": "string", "enum": ["Akasha alliance", "Ulr alliance", "Lanus"] },
+        "currency": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "codeshareProfit": { "type": "number" },
+        "operatingProfit": { "type": "number" },
+        "revenue": { "type": "number" },
+        "operatingCost": { "type": "number" },
+        "hasProfitScreenshot": { "type": "boolean" },
+        "hasAirlineScreenshot": { "type": "boolean" },
+        "profitEvidenceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "airlineEvidenceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "confirmedAccurate": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["PENDING", "VERIFIED", "REJECTED"] },
+        "adminNote": { "type": "string", "maxLength": 1000 },
+        "manualAdjustment": { "type": "number" },
+        "manualAdjustmentReason": { "type": "string", "maxLength": 500 },
+        "anomalyFlag": { "type": "boolean" },
+        "anomalyReason": { "type": "string", "maxLength": 500 },
+        "finalScore": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "submissionCode",
+        "competitionId",
+        "competitionName",
+        "airlineName",
+        "airlineNameNormalized",
+        "lockId",
+        "alliance",
+        "currency",
+        "codeshareProfit",
+        "operatingProfit",
+        "revenue",
+        "operatingCost",
+        "hasProfitScreenshot",
+        "hasAirlineScreenshot",
+        "profitEvidenceId",
+        "airlineEvidenceId",
+        "confirmedAccurate",
+        "status",
+        "adminNote",
+        "manualAdjustment",
+        "manualAdjustmentReason",
+        "anomalyFlag",
+        "anomalyReason",
+        "finalScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SubmissionLock": {
+      "title": "SubmissionLock",
+      "description": "Private uniqueness guard preventing duplicate airline entries within the same competition period.",
+      "type": "object",
+      "properties": {
+        "competitionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "submissionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "airlineHash": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["competitionId", "submissionId", "airlineHash", "createdAt"]
+    },
+    "SubmissionEvidence": {
+      "title": "SubmissionEvidence",
+      "description": "Private screenshot documentation accessible only to verified administrators.",
+      "type": "object",
+      "properties": {
+        "submissionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "competitionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["profit", "airline"] },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp"] },
+        "originalSizeBytes": { "type": "number" },
+        "storedSizeBytes": { "type": "number" },
+        "imageDataUrl": { "type": "string", "minLength": 50, "maxLength": 900000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "submissionId",
+        "competitionId",
+        "kind",
+        "fileName",
+        "mimeType",
+        "originalSizeBytes",
+        "storedSizeBytes",
+        "imageDataUrl",
+        "createdAt"
+      ]
+    },
+    "WinnerAnnouncement": {
+      "title": "WinnerAnnouncement",
+      "description": "Public sanitized top-three winners announcement with zero private financial figures.",
+      "type": "object",
+      "properties": {
+        "competitionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "competitionName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "periodKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "maxLength": 7 },
+        "published": { "type": "boolean" },
+        "showScore": { "type": "boolean" },
+        "announcedAt": { "type": "string", "format": "date-time" },
+        "firstPlaceName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "firstPlaceAlliance": { "type": "string", "maxLength": 60 },
+        "firstPlaceScore": { "type": "number" },
+        "firstPlaceImage": { "type": "string", "maxLength": 400000 },
+        "secondPlaceName": { "type": "string", "maxLength": 100 },
+        "secondPlaceAlliance": { "type": "string", "maxLength": 60 },
+        "secondPlaceScore": { "type": "number" },
+        "secondPlaceImage": { "type": "string", "maxLength": 400000 },
+        "thirdPlaceName": { "type": "string", "maxLength": 100 },
+        "thirdPlaceAlliance": { "type": "string", "maxLength": 60 },
+        "thirdPlaceScore": { "type": "number" },
+        "thirdPlaceImage": { "type": "string", "maxLength": 400000 },
+        "citation": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "competitionId",
+        "competitionName",
+        "periodKey",
+        "published",
+        "showScore",
+        "announcedAt",
+        "firstPlaceName",
+        "firstPlaceAlliance",
+        "firstPlaceScore",
+        "firstPlaceImage",
+        "secondPlaceName",
+        "secondPlaceAlliance",
+        "secondPlaceScore",
+        "secondPlaceImage",
+        "thirdPlaceName",
+        "thirdPlaceAlliance",
+        "thirdPlaceScore",
+        "thirdPlaceImage",
+        "citation",
+        "updatedAt"
+      ]
+    },
+    "HallOfFameEntry": {
+      "title": "HallOfFameEntry",
+      "description": "Archived monthly champions gallery entry with sanitized public data only.",
+      "type": "object",
+      "properties": {
+        "competitionId": { "type": "string", "maxLength": 128 },
+        "competitionName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "periodKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "maxLength": 7 },
+        "year": { "type": "number" },
+        "published": { "type": "boolean" },
+        "showScore": { "type": "boolean" },
+        "firstPlaceName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "firstPlaceAlliance": { "type": "string", "maxLength": 60 },
+        "firstPlaceScore": { "type": "number" },
+        "firstPlaceImage": { "type": "string", "maxLength": 400000 },
+        "secondPlaceName": { "type": "string", "maxLength": 100 },
+        "secondPlaceAlliance": { "type": "string", "maxLength": 60 },
+        "secondPlaceScore": { "type": "number" },
+        "secondPlaceImage": { "type": "string", "maxLength": 400000 },
+        "thirdPlaceName": { "type": "string", "maxLength": 100 },
+        "thirdPlaceAlliance": { "type": "string", "maxLength": 60 },
+        "thirdPlaceScore": { "type": "number" },
+        "thirdPlaceImage": { "type": "string", "maxLength": 400000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "competitionId",
+        "competitionName",
+        "periodKey",
+        "year",
+        "published",
+        "showScore",
+        "firstPlaceName",
+        "firstPlaceAlliance",
+        "firstPlaceScore",
+        "firstPlaceImage",
+        "secondPlaceName",
+        "secondPlaceAlliance",
+        "secondPlaceScore",
+        "secondPlaceImage",
+        "thirdPlaceName",
+        "thirdPlaceAlliance",
+        "thirdPlaceScore",
+        "thirdPlaceImage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized administrator role document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["ADMIN"] },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "addedBy", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable append-only administrative activity log.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetType": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "targetType", "targetId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/competitions/{competitionId}": {
+      "schema": { "$ref": "#/entities/Competition" },
+      "description": "Monthly competition period metadata and scoring weights."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Private airline entries. Admin-only read/list/update/delete."
+    },
+    "/submission_locks/{lockId}": {
+      "schema": { "$ref": "#/entities/SubmissionLock" },
+      "description": "Unique lock documents blocking duplicate airline entries per competition."
+    },
+    "/submission_evidence/{evidenceId}": {
+      "schema": { "$ref": "#/entities/SubmissionEvidence" },
+      "description": "Private compressed screenshot evidence. Admin-only read/list/update/delete."
+    },
+    "/winners/{competitionId}": {
+      "schema": { "$ref": "#/entities/WinnerAnnouncement" },
+      "description": "Public top-three winner announcements when published == true."
+    },
+    "/hall_of_fame/{entryId}": {
+      "schema": { "$ref": "#/entities/HallOfFameEntry" },
+      "description": "Public archived monthly champions when published == true."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Verified administrator allowlist keyed by Firebase Auth UID."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin audit trail."
+    }
+  }
+}
